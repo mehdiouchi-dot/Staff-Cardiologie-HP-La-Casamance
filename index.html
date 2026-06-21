@@ -1,0 +1,1131 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Staff Cardiologie · Hôpital Privé La Casamance</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#16202b;--ink-soft:#5a6b7b;--ink-faint:#8a99a8;
+    --line:#e7ecf1;--line-soft:#f0f3f6;--bg:#f7f9fb;--surface:#ffffff;
+    --brand:#1c5d7a;--brand-deep:#16485f;--brand-wash:#eef4f7;--accent:#0fa3a3;
+    --ok:#1f8a5b;--ko:#c0413b;--warn:#c98a1e;
+    --shadow-sm:0 1px 2px rgba(22,32,43,.04),0 1px 3px rgba(22,32,43,.06);
+    --shadow-md:0 4px 16px rgba(22,32,43,.07),0 2px 6px rgba(22,32,43,.05);
+    --shadow-lg:0 12px 40px rgba(22,32,43,.14);
+    --r-sm:8px;--r:12px;--r-lg:16px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{-webkit-text-size-adjust:100%}
+  body{font-family:'Inter',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;font-size:14px;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+  ::selection{background:var(--brand-wash)}
+  .app{display:flex;min-height:100vh}
+
+  /* ── Sidebar ── */
+  .sidebar{width:252px;flex-shrink:0;background:var(--surface);border-right:1px solid var(--line);display:flex;flex-direction:column;position:fixed;top:0;bottom:0;left:0;z-index:50;overflow:hidden}
+  .brand{padding:20px 18px 16px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line-soft)}
+  .brand-mark{width:38px;height:38px;border-radius:10px;flex-shrink:0;background:linear-gradient(150deg,var(--brand) 0%,var(--brand-deep) 100%);display:flex;align-items:center;justify-content:center;box-shadow:0 4px 10px rgba(28,93,122,.25)}
+  .brand-mark svg{width:20px;height:20px}
+  .brand-txt b{font-family:'Fraunces',serif;font-weight:600;font-size:.98rem;color:var(--ink);display:block;line-height:1.2}
+  .brand-txt span{font-size:.69rem;color:var(--ink-faint);font-weight:500;letter-spacing:.2px}
+  .nav-group{padding:10px 10px;flex:1;overflow-y:auto}
+  .nav-label{font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.9px;color:var(--ink-faint);padding:10px 10px 5px}
+  .nav-item{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:var(--r-sm);color:var(--ink-soft);font-weight:500;font-size:.87rem;cursor:pointer;border:none;background:none;width:100%;text-align:left;font-family:inherit;transition:background .13s,color .13s;margin-bottom:1px;position:relative}
+  .nav-item svg{width:16px;height:16px;flex-shrink:0;opacity:.8}
+  .nav-item:hover{background:var(--line-soft);color:var(--ink)}
+  .nav-item.active{background:var(--brand-wash);color:var(--brand-deep);font-weight:600}
+  .nav-item.active::before{content:"";position:absolute;left:0;top:6px;bottom:6px;width:3px;background:var(--brand);border-radius:0 3px 3px 0}
+  .nav-item .count{margin-left:auto;font-size:.7rem;font-weight:600;background:var(--line);color:var(--ink-soft);padding:1px 7px;border-radius:20px;min-width:20px;text-align:center}
+  .nav-item.active .count{background:#dbe8ee;color:var(--brand-deep)}
+  .sidebar-foot{padding:12px 14px;border-top:1px solid var(--line-soft);font-size:.68rem;color:var(--ink-faint)}
+  .sidebar-foot .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--accent);margin-right:5px;vertical-align:middle}
+
+  /* ── Main ── */
+  .main{margin-left:252px;flex:1;min-width:0}
+  .topbar{height:62px;background:rgba(255,255,255,.85);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:14px;padding:0 26px;position:sticky;top:0;z-index:40}
+  .menu-toggle{display:none;background:none;border:none;cursor:pointer;color:var(--ink);padding:4px}
+  .topbar h1{font-size:1rem;font-weight:600;color:var(--ink)}
+  .topbar .date{margin-left:auto;font-size:.8rem;color:var(--ink-faint);font-weight:500;text-transform:capitalize}
+  .topbar .new-btn{background:var(--brand);color:#fff;border:none;padding:8px 15px;border-radius:var(--r-sm);font-weight:600;font-size:.83rem;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-family:inherit;transition:background .15s,box-shadow .15s}
+  .topbar .new-btn:hover{background:var(--brand-deep);box-shadow:0 4px 12px rgba(28,93,122,.28)}
+  .topbar .new-btn svg{width:14px;height:14px}
+  .content{padding:26px;max-width:1240px}
+  .view{display:none;animation:rise .28s cubic-bezier(.2,.7,.3,1)}
+  .view.active{display:block}
+  @keyframes rise{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+
+  /* ── Typography ── */
+  .page-head{margin-bottom:20px}
+  .page-head h2{font-family:'Fraunces',serif;font-weight:600;font-size:1.55rem;letter-spacing:-.01em;color:var(--ink)}
+  .page-head p{color:var(--ink-soft);font-size:.88rem;margin-top:3px}
+  .sec-head{display:flex;align-items:baseline;justify-content:space-between;margin:26px 0 12px}
+  .sec-head h3{font-size:.92rem;font-weight:600;color:var(--ink)}
+  .sec-head .hint{font-size:.76rem;color:var(--ink-faint)}
+  .sec-head:first-of-type{margin-top:0}
+
+  /* ── Cards ── */
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow-sm)}
+  .card.pad{padding:20px}
+  .empty{text-align:center;color:var(--ink-faint);padding:38px 20px}
+  .empty svg{opacity:.35;margin-bottom:10px}
+  .empty .t{font-weight:600;color:var(--ink-soft);margin-bottom:3px;font-size:.9rem}
+  .empty .s{font-size:.8rem}
+
+  /* ── KPI ── */
+  .kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin-bottom:6px}
+  .kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:15px 17px;box-shadow:var(--shadow-sm);position:relative;overflow:hidden}
+  .kpi .k-lbl{font-size:.71rem;color:var(--ink-faint);font-weight:600;letter-spacing:.3px;text-transform:uppercase}
+  .kpi .k-num{font-size:1.7rem;font-weight:700;color:var(--ink);margin-top:5px;letter-spacing:-.02em;line-height:1}
+  .kpi .k-sub{font-size:.72rem;color:var(--ink-soft);margin-top:4px}
+  .kpi .k-ic{position:absolute;top:13px;right:13px;width:28px;height:28px;border-radius:7px;display:flex;align-items:center;justify-content:center;background:var(--brand-wash)}
+  .kpi .k-ic svg{width:15px;height:15px;color:var(--brand)}
+
+  /* ── Table ── */
+  .tbl-wrap{overflow-x:auto;border-radius:var(--r)}
+  table{width:100%;border-collapse:collapse;font-size:.86rem}
+  thead th{text-align:left;padding:11px 14px;font-weight:600;font-size:.7rem;text-transform:uppercase;letter-spacing:.5px;color:var(--ink-faint);background:var(--line-soft);border-bottom:1px solid var(--line);white-space:nowrap}
+  tbody td{padding:12px 14px;border-bottom:1px solid var(--line-soft);vertical-align:middle}
+  tbody tr:last-child td{border-bottom:none}
+  tbody tr{transition:background .11s}
+  tbody tr.clickable{cursor:pointer}
+  tbody tr.clickable:hover{background:var(--brand-wash)}
+  .patient-name{font-weight:600;color:var(--ink)}
+  .patient-name span{font-weight:400;color:var(--ink-soft)}
+  .cell-muted{color:var(--ink-soft);font-size:.83rem}
+  .cell-chain{font-size:.82rem;color:var(--ink-soft)}
+  .cell-chain strong{color:var(--ink);font-weight:600}
+
+  /* ── Pill ── */
+  .pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 8px;border-radius:6px;font-size:.75rem;font-weight:600;background:var(--tint);color:var(--col);white-space:nowrap}
+  .pill .pd{width:6px;height:6px;border-radius:50%;background:var(--col);flex-shrink:0}
+
+  /* ── Badges ── */
+  .badge{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:20px;font-size:.72rem;font-weight:600;white-space:nowrap}
+  .badge::before{content:"";width:5px;height:5px;border-radius:50%}
+  .badge.encours{background:#fdf4e3;color:#9a6a13}.badge.encours::before{background:#d99a1e}
+  .badge.termine{background:#e7f5ee;color:#176844}.badge.termine::before{background:#1f8a5b}
+  .badge.retard{background:#fbeae9;color:#9c322d}.badge.retard::before{background:#c0413b}
+  .badge.ok{background:#e7f5ee;color:#176844}.badge.ok::before{background:#1f8a5b}
+  .badge.ko{background:#fbeae9;color:#9c322d}.badge.ko::before{background:#c0413b}
+  .badge.neutral{background:var(--line);color:var(--ink-soft)}.badge.neutral::before{background:var(--ink-faint)}
+
+  /* ── Buttons ── */
+  .btn{background:var(--brand);color:#fff;border:none;padding:10px 17px;border-radius:var(--r-sm);font-size:.87rem;font-weight:600;cursor:pointer;font-family:inherit;transition:background .15s,box-shadow .15s,transform .05s;display:inline-flex;align-items:center;gap:7px}
+  .btn:hover{background:var(--brand-deep);box-shadow:0 4px 12px rgba(28,93,122,.25)}
+  .btn:active{transform:translateY(1px)}
+  .btn.ghost{background:#fff;color:var(--brand);border:1px solid var(--line)}
+  .btn.ghost:hover{background:var(--brand-wash);border-color:#cfdde4;box-shadow:none}
+  .btn.danger{background:#fff;color:var(--ko);border:1px solid var(--ko)}
+  .btn.danger:hover{background:#fbeae9;box-shadow:none}
+  .btn.sm{padding:7px 12px;font-size:.8rem}
+  .btn svg{width:14px;height:14px}
+
+  /* ── Forms ── */
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .field{margin-bottom:16px}
+  .field label,.field .q{display:block;font-size:.78rem;font-weight:600;color:var(--ink);margin-bottom:6px}
+  .field .opt{color:var(--ink-faint);font-weight:400}
+  .field input,.field textarea,.field select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-sm);font-size:.88rem;font-family:inherit;background:#fff;color:var(--ink);transition:border .14s,box-shadow .14s}
+  .field input::placeholder,.field textarea::placeholder{color:#b6c1cb}
+  .field input:focus,.field textarea:focus,.field select:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px rgba(28,93,122,.1)}
+  .field textarea{resize:vertical;min-height:120px;line-height:1.6}
+  .field select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%235a6b7b' stroke-width='2'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:34px}
+
+  /* ── Segmented ── */
+  .seg{display:inline-flex;background:var(--line-soft);border-radius:var(--r-sm);padding:3px;gap:2px;flex-wrap:wrap}
+  .seg label{padding:7px 15px;border-radius:6px;cursor:pointer;font-size:.83rem;font-weight:600;color:var(--ink-soft);transition:background .13s,color .13s,box-shadow .13s;margin:0;user-select:none}
+  .seg input{display:none}
+  .seg label:has(input:checked){background:#fff;color:var(--brand-deep);box-shadow:var(--shadow-sm)}
+  .seg.yn label:has(input:checked[value=oui]){background:#fff;color:var(--ok)}
+  .seg.yn label:has(input:checked[value=non]){background:#fff;color:var(--ko)}
+
+  /* ── Conditional block ── */
+  .cond{background:var(--brand-wash);border:1px solid #dfeaef;border-radius:var(--r);padding:16px;margin-top:6px}
+  .cond .cond-row{margin-bottom:14px}
+  .cond .cond-row:last-child{margin-bottom:0}
+  .hidden{display:none!important}
+  .sub-divider{border:none;border-top:1px solid var(--line);margin:20px 0 16px}
+
+  /* ── Validation cards ── */
+  .vcard{background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--col,var(--warn));border-radius:var(--r);padding:16px;margin-bottom:10px;box-shadow:var(--shadow-sm)}
+  .vcard .vh{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+  .vcard .vh .nm{font-weight:600;font-size:.97rem;color:var(--ink)}
+  .vcard .vh .mt{font-size:.78rem;color:var(--ink-soft);margin-top:3px;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+  .vctrl{display:flex;flex-direction:column;align-items:flex-start;gap:13px}
+  .vctrl .vrow{width:100%}
+
+  /* ── Stats ── */
+  .stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:8px}
+  .chart-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow-sm);padding:18px}
+  .chart-card h4{font-size:.83rem;font-weight:600;color:var(--ink);margin-bottom:3px}
+  .chart-card .ch-sub{font-size:.74rem;color:var(--ink-faint);margin-bottom:14px}
+  .chart-wrap{position:relative;height:290px}
+  .chart-wrap.sm{height:250px}
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .toolbar{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+  .seg-mini{display:inline-flex;background:var(--line-soft);border-radius:7px;padding:3px}
+  .seg-mini button{border:none;background:none;padding:5px 12px;border-radius:5px;font-size:.78rem;font-weight:600;color:var(--ink-soft);cursor:pointer;font-family:inherit;transition:.13s}
+  .seg-mini button.on{background:#fff;color:var(--brand-deep);box-shadow:var(--shadow-sm)}
+
+  /* ── Proc grid ── */
+  .proc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(195px,1fr));gap:12px}
+  .proc-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px;cursor:pointer;box-shadow:var(--shadow-sm);transition:transform .15s cubic-bezier(.2,.7,.3,1),box-shadow .15s,border-color .15s;display:flex;align-items:center;gap:13px}
+  .proc-card:hover{transform:translateY(-3px);box-shadow:var(--shadow-md);border-color:#dde6ec}
+  .proc-card .pc-ic{width:40px;height:40px;border-radius:10px;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:var(--tint)}
+  .proc-card .pc-ic svg{width:20px;height:20px;color:var(--col)}
+  .proc-card .pc-txt b{font-size:.92rem;color:var(--ink);font-weight:600;display:block}
+  .proc-card .pc-txt span{font-size:.74rem;color:var(--ink-faint)}
+
+  /* ── Sub-type cards ── */
+  .sub-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+  .sub-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:20px 18px;cursor:pointer;box-shadow:var(--shadow-sm);transition:transform .15s cubic-bezier(.2,.7,.3,1),box-shadow .15s,border-color .15s}
+  .sub-card:hover{transform:translateY(-3px);box-shadow:var(--shadow-md);border-color:#dde6ec}
+  .sub-card .sc-dot{width:10px;height:10px;border-radius:50%;background:var(--col);margin-bottom:12px}
+  .sub-card .sc-lbl{font-weight:700;font-size:.95rem;color:var(--ink)}
+  .sub-card .sc-desc{font-size:.77rem;color:var(--ink-faint);margin-top:4px}
+
+  /* ── Modal ── */
+  .modal-bg{position:fixed;inset:0;background:rgba(16,32,43,.45);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;z-index:200;padding:20px}
+  .modal-bg.show{display:flex;animation:fade .18s}
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+  .modal{background:#fff;border-radius:var(--r-lg);max-width:560px;width:100%;max-height:88vh;overflow-y:auto;box-shadow:var(--shadow-lg);animation:rise .22s}
+  .modal-head{padding:20px 22px 14px;border-bottom:1px solid var(--line-soft);position:sticky;top:0;background:#fff;z-index:1}
+  .modal-head h3{font-size:1.05rem;font-weight:600;color:var(--ink)}
+  .modal-head .mm{font-size:.8rem;color:var(--ink-faint);margin-top:4px}
+  .modal-body{padding:6px 22px 4px}
+  .drow{padding:10px 0;border-bottom:1px solid var(--line-soft)}
+  .drow:last-child{border-bottom:none}
+  .drow .dl{font-size:.7rem;font-weight:600;text-transform:uppercase;letter-spacing:.4px;color:var(--ink-faint)}
+  .drow .dv{margin-top:2px;color:var(--ink);font-size:.88rem}
+  .modal-foot{padding:14px 22px 20px;display:flex;justify-content:flex-end;gap:9px}
+
+  /* ── Row actions ── */
+  .row-actions{display:flex;gap:4px;justify-content:flex-end}
+  .iconbtn{background:none;border:1px solid var(--line);border-radius:6px;width:28px;height:28px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;color:var(--ink-soft);transition:.13s}
+  .iconbtn:hover{background:var(--brand-wash);color:var(--brand);border-color:#cfdde4}
+  .iconbtn.del:hover{background:#fbeae9;color:var(--ko);border-color:#f0cdca}
+  .iconbtn svg{width:13px;height:13px}
+
+  .back-link{background:none;border:none;color:var(--ink-soft);cursor:pointer;font-size:.84rem;font-weight:600;padding:0;margin-bottom:12px;display:inline-flex;align-items:center;gap:5px;font-family:inherit;transition:color .13s}
+  .back-link:hover{color:var(--brand)}
+  .back-link svg{width:14px;height:14px}
+  .form-head{display:flex;align-items:center;gap:13px;margin-bottom:6px}
+  .form-head .fh-ic{width:44px;height:44px;border-radius:11px;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:var(--tint)}
+  .form-head .fh-ic svg{width:22px;height:22px;color:var(--col)}
+  .form-head .fh-t{font-family:'Fraunces',serif;font-weight:600;font-size:1.3rem;color:var(--ink)}
+  .form-head .fh-c{font-size:.76rem;color:var(--ink-faint)}
+
+  /* ── Toast ── */
+  #toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(130px);background:var(--ink);color:#fff;padding:12px 18px;border-radius:10px;font-size:.86rem;font-weight:600;box-shadow:var(--shadow-lg);z-index:500;transition:transform .33s cubic-bezier(.2,.8,.2,1);display:flex;align-items:center;gap:9px;max-width:90vw}
+  #toast.show{transform:translateX(-50%) translateY(0)}
+  #toast svg{width:16px;height:16px;flex-shrink:0}
+  #toast.success{background:#176844}
+
+  /* ── Responsive ── */
+  .scrim{display:none}
+  @media(max-width:880px){
+    .sidebar{transform:translateX(-100%);transition:transform .26s cubic-bezier(.2,.7,.3,1)}
+    .sidebar.open{transform:translateX(0);box-shadow:var(--shadow-lg)}
+    .main{margin-left:0}
+    .menu-toggle{display:inline-flex}
+    .scrim.show{display:block;position:fixed;inset:0;background:rgba(16,32,43,.4);z-index:45}
+    .kpi-row{grid-template-columns:1fr 1fr}
+    .form-grid,.grid-2{grid-template-columns:1fr}
+    .content{padding:18px 14px}
+    .topbar{padding:0 14px}
+    .topbar .new-btn span{display:none}
+    .topbar .new-btn{padding:8px 10px}
+  }
+  @media(max-width:480px){.kpi-row{grid-template-columns:1fr}.topbar .date{display:none}}
+  @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- ═══════════ SIDEBAR ═══════════ -->
+<aside class="sidebar" id="sidebar">
+  <div class="brand">
+    <div class="brand-mark">
+      <svg viewBox="0 0 24 24" fill="none">
+        <path d="M12 20.5S4.2 15.6 2 10.8C.7 7.9 2.2 4.9 5.2 4.4c1.9-.3 3.6.7 4.5 2.1.5.7.8 1.3 1.3 1.3.5 0 .8-.6 1.3-1.3.9-1.4 2.6-2.4 4.5-2.1 3 .5 4.5 3.5 3.2 6.4-2.2 4.8-10 9.7-10 9.7z" fill="#fff"/>
+        <path d="M3.5 11h2.3l1.1-2.3 1.6 4.2 1.5-5.6 1.2 3.8h2.1" stroke="#1c5d7a" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <div class="brand-txt"><b>Staff Cardiologie</b><span>Hôpital Privé La Casamance</span></div>
+  </div>
+  <nav class="nav-group">
+    <div class="nav-label">Pilotage</div>
+    <button class="nav-item active" data-view="dashboard">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+      Tableau de bord
+    </button>
+    <button class="nav-item" data-view="dossiers">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5a2 2 0 0 1 2-2h8l6 6v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5z"/><path d="M14 3v6h6"/></svg>
+      Dossiers <span class="count" id="nav-count">0</span>
+    </button>
+    <button class="nav-item" data-view="stats">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3v18h18"/><path d="M7 14l3-4 3 3 5-6"/></svg>
+      Statistiques
+    </button>
+    <div class="nav-label" style="margin-top:6px">Nouveau staff</div>
+    <div id="nav-types"></div>
+  </nav>
+  <div class="sidebar-foot"><span class="dot"></span>Données enregistrées localement</div>
+</aside>
+<div class="scrim" id="scrim" onclick="toggleMenu(false)"></div>
+
+<!-- ═══════════ MAIN ═══════════ -->
+<div class="main">
+  <header class="topbar">
+    <button class="menu-toggle" onclick="toggleMenu(true)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+    <h1 id="topbar-title">Tableau de bord</h1>
+    <span class="date" id="topbar-date"></span>
+    <button class="new-btn" onclick="showView('menu')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg><span>Nouveau staff</span></button>
+  </header>
+
+  <div class="content">
+
+    <!-- ── DASHBOARD ── -->
+    <section id="view-dashboard" class="view active">
+      <div class="page-head"><h2>Tableau de bord</h2><p>Vue d'ensemble de l'activité du staff multidisciplinaire</p></div>
+      <div class="kpi-row" id="kpi-row"></div>
+      <div class="sec-head"><h3>Prochaines interventions programmées</h3><span class="hint">Triées par date</span></div>
+      <div class="card" id="upcoming-card"></div>
+      <div class="sec-head"><h3>Interventions à confirmer</h3><span class="hint">À partir du jour J</span></div>
+      <div id="validate-zone"></div>
+    </section>
+
+    <!-- ── MENU ── -->
+    <section id="view-menu" class="view">
+      <button class="back-link" onclick="showView('dashboard')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>Retour</button>
+      <div class="page-head"><h2>Nouveau staff</h2><p>Sélectionnez le type de procédure discutée en staff</p></div>
+      <div class="proc-grid" id="proc-grid"></div>
+    </section>
+
+    <!-- ── SOUS-CATÉGORIE CORONAROPATHIE ── -->
+    <section id="view-corona-sub" class="view">
+      <button class="back-link" onclick="showView('menu')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>Retour</button>
+      <div class="page-head"><h2>Coronaropathie</h2><p>Sélectionnez la sous-catégorie</p></div>
+      <div class="sub-grid">
+        <div class="sub-card" style="--col:#c0392b" onclick="openForm('Coronaropathie','','Multitronculaire')"><div class="sc-dot"></div><div class="sc-lbl">Coronaropathie multitronculaire</div><div class="sc-desc">Revascularisation percutanée / chirurgicale</div></div>
+        <div class="sub-card" style="--col:#d98028" onclick="openForm('Coronaropathie','','CTO')"><div class="sc-dot"></div><div class="sc-lbl">CTO</div><div class="sc-desc">Occlusion totale chronique · antéro / rétro</div></div>
+        <div class="sub-card" style="--col:#8156a8" onclick="openForm('Coronaropathie','','Calcifiée')"><div class="sc-dot"></div><div class="sc-lbl">Coronaropathie calcifiée</div><div class="sc-desc">Athérectomie Rotative / Orbitale / chirurgicale</div></div>
+      </div>
+    </section>
+
+    <!-- ── FORM ── -->
+    <section id="view-form" class="view">
+      <button class="back-link" id="form-back" onclick="showView('menu')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>Retour au menu</button>
+      <div class="card pad">
+        <div class="form-head" id="form-head"></div>
+        <form id="dossier-form" onsubmit="return saveDossier(event)" style="margin-top:20px">
+          <input type="hidden" id="f-id"><input type="hidden" id="f-type"><input type="hidden" id="f-sub">
+
+          <div class="sec-head" style="margin-top:0"><h3>Informations patient</h3></div>
+          <div class="form-grid">
+            <div class="field"><label>Nom</label><input type="text" id="f-nom" placeholder="Nom de famille"></div>
+            <div class="field"><label>Prénom <span class="opt">(optionnel)</span></label><input type="text" id="f-prenom" placeholder="Prénom"></div>
+            <div class="field"><label>Date de naissance <span class="opt">(optionnel)</span></label><input type="date" id="f-naissance"></div>
+            <div class="field"><label>Correspondant <span class="opt">(optionnel)</span></label><input type="text" id="f-correspondant" placeholder="Médecin correspondant"></div>
+          </div>
+
+          <div class="sec-head"><h3>Compte-rendu du staff</h3></div>
+          <div class="field"><label>Commentaire / synthèse</label><textarea id="f-synthese" placeholder="Éléments de discussion, décision collégiale, indication retenue…"></textarea></div>
+
+          <!-- Bloc décision dynamique selon type/sous-type -->
+          <div id="decision-zone"></div>
+
+          <hr class="sub-divider">
+          <div class="sec-head" style="margin-top:0"><h3>Statut & planification</h3></div>
+          <div class="form-grid">
+            <div class="field">
+              <label>Statut du dossier</label>
+              <div class="seg"><label><input type="radio" name="statut" value="En cours" checked>En cours</label><label><input type="radio" name="statut" value="Terminé">Terminé</label></div>
+            </div>
+            <div class="field"><label>Date prévue d'intervention <span class="opt">(optionnel)</span></label><input type="date" id="f-date-prevue"></div>
+          </div>
+
+          <div style="margin-top:22px;display:flex;gap:9px">
+            <button type="submit" class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>Enregistrer</button>
+            <button type="button" class="btn ghost" onclick="showView('menu')">Annuler</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- ── DOSSIERS ── -->
+    <section id="view-dossiers" class="view">
+      <div class="page-head"><h2>Dossiers</h2><p>Ensemble des dossiers discutés en staff</p></div>
+      <div class="toolbar">
+        <span style="font-size:.78rem;font-weight:600;color:var(--ink-soft)">Filtrer</span>
+        <select id="filter-type" onchange="renderDossiers()" style="padding:7px 11px;border:1px solid var(--line);border-radius:8px;font-family:inherit;font-size:.83rem;background:#fff"></select>
+        <select id="filter-statut" onchange="renderDossiers()" style="padding:7px 11px;border:1px solid var(--line);border-radius:8px;font-family:inherit;font-size:.83rem;background:#fff"><option value="">Tous statuts</option><option value="En cours">En cours</option><option value="Terminé">Terminé</option></select>
+        <button class="btn ghost sm" onclick="exportExcel()" style="margin-left:auto">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></svg>
+          Exporter Excel
+        </button>
+      </div>
+      <div class="card" id="dossiers-card"></div>
+    </section>
+
+    <!-- ── STATS ── -->
+    <section id="view-stats" class="view">
+      <div class="page-head">
+        <h2>Statistiques</h2>
+        <p>Activité, résultats et analyse par procédure</p>
+      </div>
+      <div style="display:flex;justify-content:flex-end;margin-bottom:16px">
+        <button class="btn" onclick="exportStatsPDF()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6M9 17h3"/></svg>
+          Exporter en PDF
+        </button>
+      </div>
+      <div id="stats-export-zone">
+      <div class="chart-card" style="margin-bottom:14px">
+        <h4>Activité globale</h4><div class="ch-sub">Interventions réalisées par mois et par type</div>
+        <div class="toolbar">
+          <div class="seg-mini" id="period-seg"><button data-p="all" class="on">Tout</button><button data-p="6">6 mois</button><button data-p="12">12 mois</button></div>
+          <div class="seg-mini" id="cumul-seg"><button data-c="mensuel" class="on">Mensuel</button><button data-c="cumul">Cumulatif</button></div>
+        </div>
+        <div class="chart-wrap"><canvas id="chart-activity"></canvas></div>
+      </div>
+      <div class="sec-head"><h3>Analyse succès / échec</h3></div>
+      <div class="stat-grid" id="success-stats"></div>
+      <div class="grid-2" style="margin-top:14px">
+        <div class="chart-card"><h4>Répartition globale</h4><div class="ch-sub">Sur interventions confirmées</div><div class="chart-wrap sm"><canvas id="chart-global-pie"></canvas></div></div>
+        <div class="chart-card"><h4>Taux de succès par procédure</h4><div class="ch-sub">% de réussite sur réalisées</div><div class="chart-wrap sm"><canvas id="chart-success-bar"></canvas></div></div>
+      </div>
+      <div class="sec-head"><h3>Analyse Coronaropathie</h3></div>
+      <div class="stat-grid" id="corona-stats"></div>
+      <div class="sec-head"><h3>Analyse lésions calcifiées</h3><span class="hint">Rotative · Orbitale · Shockwave</span></div>
+      <div class="stat-grid" id="calc-stats"></div>
+      <div class="grid-2" style="margin-top:14px">
+        <div class="chart-card"><h4>Répartition des techniques</h4><div class="ch-sub">Lésions calcifiées traitées</div><div class="chart-wrap sm"><canvas id="chart-calc-tech"></canvas></div></div>
+        <div class="chart-card"><h4>Recours à l'imagerie endocoronaire</h4><div class="ch-sub">Sur Rotative / Orbitale / Shockwave</div><div class="chart-wrap sm"><canvas id="chart-calc-img"></canvas></div></div>
+      </div>
+      <div class="sec-head"><h3>Analyse CTO</h3><span class="hint">Chronic Total Occlusion</span></div>
+      <div class="stat-grid" id="cto-stats"></div>
+      <div class="grid-2" style="margin-top:14px">
+        <div class="chart-card"><h4>Antérograde vs rétrograde</h4><div class="ch-sub">Sur CTO réussies</div><div class="chart-wrap sm"><canvas id="chart-cto-strat"></canvas></div></div>
+        <div class="chart-card"><h4>Répartition par technique</h4><div class="ch-sub">Nombre de cas</div><div class="chart-wrap sm"><canvas id="chart-cto-tech"></canvas></div></div>
+      </div>
+      </div><!-- /stats-export-zone -->
+    </section>
+
+  </div>
+</div>
+</div>
+
+<div class="modal-bg" id="modal-bg" onclick="if(event.target===this)closeModal()"><div class="modal" id="modal-content"></div></div>
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* ═══════════════════════════════ CONFIG ═══════════════════════════════ */
+const TYPES = {
+  "Coronaropathie":        {hex:"#c0392b", tint:"#fbeae9", label:"Coronaropathie",        desc:"Multitronculaire · CTO · Calcifiée"},
+  "Valvulopathie Aortique":{hex:"#2f6fb0", tint:"#e9f1f9", label:"Valvulopathie Aortique",desc:"TAVI · RVA chirurgical"},
+  "Valvulopathie Mitrale": {hex:"#8156a8", tint:"#f1eaf7", label:"Valvulopathie Mitrale", desc:"MitraClip · Chirurgie mitrale"},
+  "FOP":                   {hex:"#2e9466", tint:"#e7f5ee", label:"FOP",                   desc:"Foramen ovale perméable"},
+  "FAG":                   {hex:"#c5a01e", tint:"#f9f3dd", label:"FAG",                   desc:""},
+  "Physiologie Coronaire": {hex:"#15a0a0", tint:"#e4f5f5", label:"Physiologie Coronaire", desc:"FFR / iFR · évaluation fonctionnelle"},
+  "Autre":                 {hex:"#7c8a98", tint:"#eef1f4", label:"Autre",                 desc:"Autre procédure"}
+};
+const heart='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.5S4.2 15.6 2 10.8C.7 7.9 2.2 4.9 5.2 4.4c1.9-.3 3.6.7 4.5 2.1.5.7.8 1.3 1.3 1.3.5 0 .8-.6 1.3-1.3.9-1.4 2.6-2.4 4.5-2.1 3 .5 4.5 3.5 3.2 6.4-2.2 4.8-10 9.7-10 9.7z"/></svg>';
+const STORE_KEY="staff_cardio_casamance_v2";
+const CTO_TECH_ANTERO=["True-to-True","Parallel Wire","ADR (Antegrade Dissection Re-entry)","IVUS-guided","Autre"];
+const CTO_TECH_RETRO=["Reverse CART","Direct Retrograde Crossing","Rétrograde avec externalisation","Autre"];
+
+let dossiers=[], charts={}, statePeriod='all', stateCumul='mensuel';
+
+/* ═══════════════════════════════ STORAGE ═══════════════════════════════ */
+function load(){ try{ const r=localStorage.getItem(STORE_KEY); dossiers=r?JSON.parse(r):[]; if(!Array.isArray(dossiers))dossiers=[]; }catch(e){ dossiers=[]; } }
+function persist(){ try{ localStorage.setItem(STORE_KEY,JSON.stringify(dossiers)); }catch(e){ toast("Erreur de sauvegarde"); } }
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+
+/* ═══════════════════════════════ HELPERS ═══════════════════════════════ */
+function fmtDate(d){ if(!d)return"—"; const p=d.split("-"); return p.length===3?`${p[2]}/${p[1]}/${p[0]}`:d; }
+function todayStr(){ return new Date().toISOString().slice(0,10); }
+function isPast(d){ return !!d && d<todayStr(); }       // strictement avant aujourd'hui
+function isJourJ(d){ return !!d && d<=todayStr(); }     // aujourd'hui ou avant → à confirmer
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function pill(t){ const c=TYPES[t]||{hex:'#7c8a98',tint:'#eef1f4',label:t}; return`<span class="pill" style="--col:${c.hex};--tint:${c.tint}"><span class="pd"></span>${esc(c.label)}</span>`; }
+function statusBadge(s){ return s==="Terminé"?'<span class="badge termine">Terminé</span>':'<span class="badge encours">En cours</span>'; }
+
+// Chaîne décisionnelle lisible (sous-catégorie · intervention)
+function decisionLabel(d){
+  const parts=[];
+  if(d.type==='Coronaropathie'&&d.corona){
+    const subMap={Multitronculaire:'Multitronculaire',CTO:'CTO',Calcifiée:'Calcifiée'};
+    if(d.corona.sub) parts.push(subMap[d.corona.sub]||d.corona.sub);
+    if(d.corona.sub==='Multitronculaire'&&d.corona.multiDecision==='oui'&&d.corona.multiInterv) parts.push(d.corona.multiInterv);
+    if(d.corona.sub==='Calcifiée'&&d.corona.calcDecision==='oui'&&d.corona.calcInterv) parts.push(d.corona.calcInterv);
+    if(d.corona.sub==='CTO'&&d.corona.ctoStrategie) parts.push(d.corona.ctoStrategie);
+  } else if(d.type==='Valvulopathie Aortique'&&d.ao){
+    parts.push(d.ao.decision==='oui'?(d.ao.interv||'Intervention'):'Surveillance');
+  } else if(d.type==='Valvulopathie Mitrale'&&d.mi){
+    parts.push(d.mi.decision==='oui'?(d.mi.interv||'Intervention'):'Surveillance');
+  }
+  return parts.join(' · ');
+}
+
+/* ═══════════════════════════════ NAV ═══════════════════════════════ */
+function showView(name){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  const view=document.getElementById('view-'+name); if(view)view.classList.add('active');
+  document.querySelectorAll('.nav-item[data-view]').forEach(b=>b.classList.remove('active'));
+  const nav=document.querySelector(`.nav-item[data-view="${name}"]`); if(nav)nav.classList.add('active');
+  const titles={dashboard:'Tableau de bord',dossiers:'Dossiers',stats:'Statistiques',menu:'Nouveau staff',form:'Nouveau staff','corona-sub':'Coronaropathie'};
+  document.getElementById('topbar-title').textContent=titles[name]||'';
+  window.scrollTo({top:0,behavior:'smooth'});
+  if(name==='dashboard') renderDashboard();
+  if(name==='dossiers') renderDossiers();
+  if(name==='stats') renderStats();
+  if(name==='menu') renderMenu();
+  toggleMenu(false);
+}
+function toggleMenu(open){ document.getElementById('sidebar').classList.toggle('open',open); document.getElementById('scrim').classList.toggle('show',open); }
+
+/* ═══════════════════════════════ MENU / SIDEBAR ═══════════════════════════════ */
+function renderNavTypes(){
+  document.getElementById('nav-types').innerHTML=Object.keys(TYPES).map(t=>{
+    const action=t==='Coronaropathie'?"showView('corona-sub')":`openForm('${t}')`;
+    return`<button class="nav-item" onclick="${action}"><span style="width:16px;display:flex;justify-content:center"><span style="width:8px;height:8px;border-radius:50%;background:${TYPES[t].hex}"></span></span>${TYPES[t].label}</button>`;
+  }).join('');
+}
+function renderMenu(){
+  document.getElementById('proc-grid').innerHTML=Object.keys(TYPES).map(t=>{
+    const c=TYPES[t],n=dossiers.filter(d=>d.type===t).length;
+    const action=t==='Coronaropathie'?"showView('corona-sub')":`openForm('${t}')`;
+    return`<div class="proc-card" style="--col:${c.hex};--tint:${c.tint}" onclick="${action}"><div class="pc-ic">${heart}</div><div class="pc-txt"><b>${c.label}</b><span>${n} dossier${n>1?'s':''}</span></div></div>`;
+  }).join('');
+}
+
+/* ═══════════════════════════════ FORM ═══════════════════════════════
+   Le bloc décision est généré dynamiquement en HTML selon type+sous-type.
+   On lit ensuite les valeurs au moment de saveDossier via getRadio/getVal.
+═══════════════════════════════════════════════════════════════════════ */
+function decisionHTML(type, sub){
+  // Renvoie le HTML du bloc décision selon le type (et sous-type pour coronaropathie)
+  if(type==='Coronaropathie'){
+    if(sub==='Multitronculaire'){
+      return section('Prise en charge', cond(
+        radioRow('Intervention décidée ?','d_decision',[['oui','Oui'],['non','Non / Surveillance']],'yn')+
+        `<div class="cond-row hidden" id="dz-interv">`+
+          radioRow("Type d'intervention",'d_interv',[['Revascularisation percutanée','Revascularisation percutanée'],['Revascularisation chirurgicale','Revascularisation chirurgicale']])+
+        `</div>`
+      ));
+    }
+    if(sub==='CTO'){
+      return section('Prise en charge', cond(
+        radioRow('Intervention prévue ?','d_decision',[['oui','Oui'],['non','Non / Surveillance']],'yn')+
+        `<div class="cond-row hidden" id="dz-interv">`+
+          `<div style="font-size:.78rem;color:var(--ink-soft);margin-bottom:10px">La technique précise sera renseignée après l'intervention, le jour J.</div>`+
+          radioRow('Stratégie prévue','d_strat',[['Antérograde','Antérograde'],['Rétrograde','Rétrograde'],['Antérograde +/- Rétrograde','Antérograde +/- Rétrograde']])+
+        `</div>`
+      ));
+    }
+    if(sub==='Calcifiée'){
+      return section('Prise en charge', cond(
+        radioRow('Intervention décidée ?','d_decision',[['oui','Oui'],['non','Non / Surveillance']],'yn')+
+        `<div class="cond-row hidden" id="dz-interv">`+
+          radioRow("Type d'intervention",'d_interv',[['Athérectomie Rotative','Athérectomie Rotative'],['Athérectomie Orbitale','Athérectomie Orbitale'],['Shockwave','Shockwave'],['Revascularisation chirurgicale','Revascularisation chirurgicale']])+
+          `<div class="hidden" id="dz-imagerie" style="margin-top:14px">`+
+            radioRow('Imagerie endocoronaire ?','d_imagerie',[['oui','Oui'],['non','Non']],'yn')+
+          `</div>`+
+        `</div>`
+      ));
+    }
+    return '';
+  }
+  if(type==='Valvulopathie Aortique'){
+    return section('Prise en charge', cond(
+      radioRow('Intervention décidée ?','d_decision',[['oui','Oui'],['non','Non / Surveillance']],'yn')+
+      `<div class="cond-row hidden" id="dz-interv">`+
+        radioRow("Type d'intervention",'d_interv',[['TAVI','TAVI'],['Remplacement valvulaire aortique chirurgical','RVA chirurgical']])+
+      `</div>`
+    ));
+  }
+  if(type==='Valvulopathie Mitrale'){
+    return section('Prise en charge', cond(
+      radioRow('Intervention décidée ?','d_decision',[['oui','Oui'],['non','Non / Surveillance']],'yn')+
+      `<div class="cond-row hidden" id="dz-interv">`+
+        radioRow("Type d'intervention",'d_interv',[['MitraClip','MitraClip'],['Chirurgie mitrale','Chirurgie mitrale'],['Autre','Autre']])+
+      `</div>`
+    ));
+  }
+  return ''; // FOP, FAG, Physiologie Coronaire, Autre → pas de bloc décision spécifique
+}
+function section(title,inner){ return `<div class="sec-head"><h3>${title}</h3></div>${inner}`; }
+function cond(inner){ return `<div class="cond">${inner}</div>`; }
+function radioRow(label,name,opts,cls){
+  const segCls=cls==='yn'?'seg yn':'seg';
+  const labels=opts.map(o=>`<label><input type="radio" name="${name}" value="${o[0]}">${o[1]}</label>`).join('');
+  return `<div class="cond-row"><span class="q">${label}</span><div class="${segCls}">${labels}</div></div>`;
+}
+
+function openForm(type,id,sub){
+  const c=TYPES[type]; if(!c){ toast("Type inconnu"); return; }
+  const f=document.getElementById('dossier-form'); f.reset();
+  document.getElementById('f-id').value=id||'';
+  document.getElementById('f-type').value=type;
+  document.getElementById('f-sub').value=sub||'';
+
+  // En-tête
+  const subLabels={Multitronculaire:'Coronaropathie multitronculaire',CTO:'CTO',Calcifiée:'Coronaropathie calcifiée'};
+  const subDescs={Multitronculaire:'Revascularisation percutanée / chirurgicale',CTO:'Occlusion totale chronique',Calcifiée:'Athérectomie / chirurgicale'};
+  const titre=(type==='Coronaropathie'&&sub)?(subLabels[sub]||sub):c.label;
+  const sousTitre=(type==='Coronaropathie'&&sub)?(subDescs[sub]||''):c.desc;
+  const fh=document.getElementById('form-head');
+  fh.style.setProperty('--col',c.hex); fh.style.setProperty('--tint',c.tint);
+  fh.innerHTML=`<div class="fh-ic">${heart}</div><div><div class="fh-c">${esc(sousTitre)}</div><div class="fh-t">${esc(titre)}</div></div>`;
+
+  // Bloc décision dynamique
+  const dz=document.getElementById('decision-zone');
+  dz.innerHTML=decisionHTML(type,sub);
+
+  // Listener : afficher le sous-bloc "type d'intervention" quand décision=oui
+  const dDecision=dz.querySelectorAll('input[name=d_decision]');
+  if(dDecision.length){
+    dDecision.forEach(el=>el.addEventListener('change',()=>{
+      const v=dz.querySelector('input[name=d_decision]:checked');
+      const interv=document.getElementById('dz-interv');
+      if(interv) interv.classList.toggle('hidden', !(v&&v.value==='oui'));
+    }));
+  }
+
+  // Listener Calcifiée : imagerie endocoronaire si Rotative / Orbitale / Shockwave
+  if(type==='Coronaropathie'&&sub==='Calcifiée'){
+    dz.querySelectorAll('input[name=d_interv]').forEach(el=>el.addEventListener('change',()=>{
+      const v=(dz.querySelector('input[name=d_interv]:checked')||{}).value||'';
+      const showImg=(v==='Athérectomie Rotative'||v==='Athérectomie Orbitale'||v==='Shockwave');
+      const img=document.getElementById('dz-imagerie');
+      if(img) img.classList.toggle('hidden', !showImg);
+    }));
+  }
+
+  // Édition : pré-remplir
+  if(id){ const d=dossiers.find(x=>x.id===id); if(d) fillForm(d); }
+
+  // Bouton retour
+  const backTarget=(type==='Coronaropathie'&&sub&&!id)?'corona-sub':'menu';
+  document.getElementById('form-back').onclick=()=>showView(backTarget);
+
+  showView('form');
+}
+
+function fillForm(d){
+  const dz=document.getElementById('decision-zone');
+  setVal('f-nom',d.nom); setVal('f-prenom',d.prenom); setVal('f-naissance',d.naissance);
+  setVal('f-correspondant',d.correspondant); setVal('f-synthese',d.synthese); setVal('f-date-prevue',d.datePrevue);
+  setRadio('statut',d.statut||'En cours');
+
+  if(d.type==='Coronaropathie'&&d.corona){
+    if(d.corona.sub==='Multitronculaire'){
+      setRadioIn(dz,'d_decision',d.corona.multiDecision);
+      if(d.corona.multiDecision==='oui'){ const i=document.getElementById('dz-interv'); if(i)i.classList.remove('hidden'); setRadioIn(dz,'d_interv',d.corona.multiInterv); }
+    }
+    if(d.corona.sub==='Calcifiée'){
+      setRadioIn(dz,'d_decision',d.corona.calcDecision);
+      if(d.corona.calcDecision==='oui'){
+        const i=document.getElementById('dz-interv'); if(i)i.classList.remove('hidden');
+        setRadioIn(dz,'d_interv',d.corona.calcInterv);
+        if(d.corona.calcInterv==='Athérectomie Rotative'||d.corona.calcInterv==='Athérectomie Orbitale'||d.corona.calcInterv==='Shockwave'){
+          const img=document.getElementById('dz-imagerie'); if(img)img.classList.remove('hidden');
+          setRadioIn(dz,'d_imagerie',d.corona.calcImagerie);
+        }
+      }
+    }
+    if(d.corona.sub==='CTO'){
+      setRadioIn(dz,'d_decision',d.corona.ctoDecision);
+      if(d.corona.ctoDecision==='oui'){ const i=document.getElementById('dz-interv'); if(i)i.classList.remove('hidden'); setRadioIn(dz,'d_strat',d.corona.ctoStrategie); }
+    }
+  }
+  if(d.type==='Valvulopathie Aortique'&&d.ao){
+    setRadioIn(dz,'d_decision',d.ao.decision);
+    if(d.ao.decision==='oui'){ const i=document.getElementById('dz-interv'); if(i)i.classList.remove('hidden'); setRadioIn(dz,'d_interv',d.ao.interv); }
+  }
+  if(d.type==='Valvulopathie Mitrale'&&d.mi){
+    setRadioIn(dz,'d_decision',d.mi.decision);
+    if(d.mi.decision==='oui'){ const i=document.getElementById('dz-interv'); if(i)i.classList.remove('hidden'); setRadioIn(dz,'d_interv',d.mi.interv); }
+  }
+}
+
+function setVal(id,v){ const e=document.getElementById(id); if(e)e.value=v||''; }
+function setRadio(n,v){ if(!v)return; const e=document.querySelector(`input[name="${n}"][value="${v}"]`); if(e)e.checked=true; }
+function setRadioIn(scope,n,v){ if(!v||!scope)return; const e=scope.querySelector(`input[name="${n}"][value="${v}"]`); if(e)e.checked=true; }
+function getRadio(n){ const e=document.querySelector(`input[name="${n}"]:checked`); return e?e.value:''; }
+
+function saveDossier(e){
+  e.preventDefault();
+  const id=document.getElementById('f-id').value;
+  const type=document.getElementById('f-type').value;
+  const sub=document.getElementById('f-sub').value;
+  const nom=document.getElementById('f-nom').value.trim();
+  if(!nom){ toast("Le nom de famille est requis"); document.getElementById('f-nom').focus(); return false; }
+
+  const existing=id?dossiers.find(d=>d.id===id):null;
+  const rec={
+    id:id||uid(), type,
+    nom,
+    prenom:document.getElementById('f-prenom').value.trim(),
+    naissance:document.getElementById('f-naissance').value,
+    correspondant:document.getElementById('f-correspondant').value.trim(),
+    synthese:document.getElementById('f-synthese').value.trim(),
+    statut:getRadio('statut'),
+    datePrevue:document.getElementById('f-date-prevue').value,
+    createdAt:existing?existing.createdAt:todayStr()
+  };
+  // Préserver les données de confirmation déjà saisies
+  if(existing){ rec.validated=existing.validated; rec.dateRealisee=existing.dateRealisee; rec.realisee=existing.realisee; rec.succes=existing.succes; rec.voieAbord=existing.voieAbord; }
+
+  const dDecision=getRadio('d_decision');
+  const dInterv=getRadio('d_interv');
+
+  if(type==='Coronaropathie'){
+    rec.corona={sub};
+    if(sub==='Multitronculaire'){ rec.corona.multiDecision=dDecision; rec.corona.multiInterv=dInterv; }
+    if(sub==='Calcifiée'){ rec.corona.calcDecision=dDecision; rec.corona.calcInterv=dInterv; rec.corona.calcImagerie=(dInterv==='Athérectomie Rotative'||dInterv==='Athérectomie Orbitale'||dInterv==='Shockwave')?getRadio('d_imagerie'):''; }
+    if(sub==='CTO'){
+      rec.corona.ctoDecision=dDecision;
+      rec.corona.ctoStrategie=dDecision==='oui'?getRadio('d_strat'):'';
+      // techniques + résultat préservés depuis l'existant (saisis à la confirmation)
+      if(existing&&existing.corona){ rec.corona.ctoRealisee=existing.corona.ctoRealisee; rec.corona.ctoSucces=existing.corona.ctoSucces; rec.corona.ctoTechAntero=existing.corona.ctoTechAntero; rec.corona.ctoTechRetro=existing.corona.ctoTechRetro; }
+    }
+  }
+  if(type==='Valvulopathie Aortique'){ rec.ao={decision:dDecision, interv:dInterv}; }
+  if(type==='Valvulopathie Mitrale'){ rec.mi={decision:dDecision, interv:dInterv}; }
+
+  if(id){ const idx=dossiers.findIndex(d=>d.id===id); dossiers[idx]=rec; } else { dossiers.push(rec); }
+  persist(); toast(id?"Dossier mis à jour":"Dossier enregistré",true); showView('dashboard'); return false;
+}
+
+/* ═══════════════════════════════ DASHBOARD ═══════════════════════════════ */
+function renderDashboard(){ renderKpis(); renderUpcoming(); renderValidations(); updateCounts(); }
+function updateCounts(){ const el=document.getElementById('nav-count'); if(el)el.textContent=dossiers.length; }
+
+function renderKpis(){
+  const total=dossiers.length;
+  const prog=dossiers.filter(d=>d.datePrevue&&!d.validated&&!isPast(d.datePrevue)).length;
+  const aConf=dossiers.filter(d=>d.datePrevue&&isJourJ(d.datePrevue)&&!d.validated).length;
+  const real=dossiers.filter(d=>d.validated&&d.realisee==='oui');
+  const succ=real.filter(d=>d.succes==='oui').length;
+  const taux=real.length?Math.round(succ/real.length*100):0;
+  const ic={
+    file:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5a2 2 0 0 1 2-2h8l6 6v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5z"/><path d="M14 3v6h6"/></svg>',
+    cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>',
+    bell:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>',
+    pulse:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h4l2-6 4 12 2-6h6"/></svg>'
+  };
+  document.getElementById('kpi-row').innerHTML=
+    kpi(total,'Dossiers','Toutes procédures',ic.file)+
+    kpi(prog,'À venir','Interventions planifiées',ic.cal)+
+    kpi(aConf,'À confirmer',aConf?'Confirmation requise':'À jour',ic.bell)+
+    kpi(taux+'%','Taux de succès',`${succ}/${real.length} réussies`,ic.pulse);
+}
+function kpi(num,lbl,sub,icon){ return`<div class="kpi"><div class="k-ic">${icon}</div><div class="k-lbl">${lbl}</div><div class="k-num">${num}</div><div class="k-sub">${sub}</div></div>`; }
+
+function renderUpcoming(){
+  const el=document.getElementById('upcoming-card');
+  const list=dossiers.filter(d=>d.datePrevue&&!d.validated&&!isPast(d.datePrevue)).sort((a,b)=>a.datePrevue.localeCompare(b.datePrevue));
+  if(!list.length){ el.innerHTML=empty('Aucune intervention programmée','Les dossiers planifiés à une date future apparaîtront ici.'); return; }
+  el.innerHTML=`<div class="tbl-wrap"><table><thead><tr><th>Procédure</th><th>Patient</th><th>Décision</th><th>Date prévue</th><th>Staff</th></tr></thead><tbody>${list.map(d=>{
+    const dl=decisionLabel(d);
+    return`<tr class="clickable" onclick="openDetail('${d.id}')"><td>${pill(d.type)}</td><td><span class="patient-name">${esc(d.nom)} <span>${esc(d.prenom)}</span></span></td><td><span class="cell-chain">${esc(dl)||'<span class="cell-muted">—</span>'}</span></td><td>${fmtDate(d.datePrevue)}</td><td>${statusBadge(d.statut)}</td></tr>`;
+  }).join('')}</tbody></table></div>`;
+}
+
+function renderValidations(){
+  const zone=document.getElementById('validate-zone');
+  const list=dossiers.filter(d=>d.datePrevue&&isJourJ(d.datePrevue)&&!d.validated).sort((a,b)=>a.datePrevue.localeCompare(b.datePrevue));
+  if(!list.length){ zone.innerHTML='<div class="card">'+empty('Tout est à jour','Les interventions dont la date est arrivée apparaîtront ici pour confirmation.')+'</div>'; return; }
+
+  zone.innerHTML=list.map(d=>{
+    const dl=decisionLabel(d);
+    const isCTO=d.type==='Coronaropathie'&&d.corona&&d.corona.sub==='CTO';
+    const isTAVI=d.type==='Valvulopathie Aortique';
+    const optA=CTO_TECH_ANTERO.map(t=>`<option>${t}</option>`).join('');
+    const optR=CTO_TECH_RETRO.map(t=>`<option>${t}</option>`).join('');
+
+    const ctoBlock=isCTO?`
+      <div class="vrow hidden" id="cto-det-${d.id}">
+        <div class="field" style="margin-bottom:10px">
+          <span class="q">Stratégie utilisée</span>
+          <div class="seg" id="cv-strat-${d.id}">
+            <label><input type="radio" name="cv-strat-${d.id}" value="Antérograde">Antérograde</label>
+            <label><input type="radio" name="cv-strat-${d.id}" value="Rétrograde">Rétrograde</label>
+            <label><input type="radio" name="cv-strat-${d.id}" value="Antérograde +/- Rétrograde">Antéro +/- Rétro</label>
+          </div>
+        </div>
+        <div class="field hidden" id="cto-ta-${d.id}" style="margin-bottom:10px"><label class="q">Technique antérograde</label><select id="cv-ta-${d.id}"><option value="">Sélectionner…</option>${optA}</select></div>
+        <div class="field hidden" id="cto-tr-${d.id}"><label class="q">Technique rétrograde</label><select id="cv-tr-${d.id}"><option value="">Sélectionner…</option>${optR}</select></div>
+      </div>`:'';
+
+    const taviBlock=isTAVI?`
+      <div class="vrow hidden" id="tavi-det-${d.id}">
+        <span class="q">Voie d'abord</span>
+        <div class="seg">
+          <label><input type="radio" name="cv-voie-${d.id}" value="Transfémorale">Transfémorale</label>
+          <label><input type="radio" name="cv-voie-${d.id}" value="Transcarotide">Transcarotide</label>
+          <label><input type="radio" name="cv-voie-${d.id}" value="Sous-clavière">Sous-clavière</label>
+        </div>
+      </div>`:'';
+
+    return`<div class="vcard" style="--col:${(TYPES[d.type]||{}).hex||'#7c8a98'}">
+      <div class="vh">
+        <div><div class="nm">${esc(d.nom)} ${esc(d.prenom)}</div>
+          <div class="mt">${pill(d.type)}${dl?` <span>·</span> <strong>${esc(dl)}</strong>`:''} <span>·</span> Prévu le ${fmtDate(d.datePrevue)}</div></div>
+        <span class="badge retard">À confirmer</span>
+      </div>
+      <div class="vctrl">
+        <div class="vrow"><span class="q">L'intervention a-t-elle eu lieu ?</span>
+          <div class="seg yn"><label><input type="radio" name="r-${d.id}" value="oui">Oui</label><label><input type="radio" name="r-${d.id}" value="non">Non</label></div></div>
+        <div class="vrow hidden" id="succes-${d.id}"><span class="q">Avec succès / sans complication majeure ?</span>
+          <div class="seg yn"><label><input type="radio" name="s-${d.id}" value="oui">Oui</label><label><input type="radio" name="s-${d.id}" value="non">Non</label></div></div>
+        ${ctoBlock}${taviBlock}
+        <button class="btn sm" id="save-${d.id}">Enregistrer la confirmation</button>
+      </div>
+    </div>`;
+  }).join('');
+
+  // Listeners
+  list.forEach(d=>{
+    const isCTO=d.type==='Coronaropathie'&&d.corona&&d.corona.sub==='CTO';
+    const isTAVI=d.type==='Valvulopathie Aortique';
+
+    document.querySelectorAll(`input[name="r-${d.id}"]`).forEach(el=>el.addEventListener('change',()=>{
+      const v=(document.querySelector(`input[name="r-${d.id}"]:checked`)||{}).value;
+      toggleHidden(`succes-${d.id}`, v!=='oui');
+      if(isCTO) toggleHidden(`cto-det-${d.id}`, v!=='oui');
+      if(isTAVI) toggleHidden(`tavi-det-${d.id}`, v!=='oui');
+    }));
+
+    if(isCTO){
+      document.querySelectorAll(`input[name="cv-strat-${d.id}"]`).forEach(el=>el.addEventListener('change',()=>{
+        const st=(document.querySelector(`input[name="cv-strat-${d.id}"]:checked`)||{}).value||'';
+        toggleHidden(`cto-ta-${d.id}`, !(st==='Antérograde'||st==='Antérograde +/- Rétrograde'));
+        toggleHidden(`cto-tr-${d.id}`, !(st==='Rétrograde'||st==='Antérograde +/- Rétrograde'));
+      }));
+    }
+    const btn=document.getElementById(`save-${d.id}`);
+    if(btn) btn.addEventListener('click',()=>saveValidation(d.id));
+  });
+}
+function toggleHidden(id,hide){ const e=document.getElementById(id); if(e)e.classList.toggle('hidden',hide); }
+
+function saveValidation(id){
+  const d=dossiers.find(x=>x.id===id); if(!d)return;
+  const r=document.querySelector(`input[name="r-${id}"]:checked`);
+  if(!r){ toast("Indiquez si l'intervention a eu lieu"); return; }
+  d.realisee=r.value;
+  if(r.value==='oui'){
+    const s=document.querySelector(`input[name="s-${id}"]:checked`);
+    if(!s){ toast("Indiquez si c'est un succès"); return; }
+    d.succes=s.value; d.statut="Terminé";
+    if(d.type==='Coronaropathie'&&d.corona&&d.corona.sub==='CTO'){
+      const strat=(document.querySelector(`input[name="cv-strat-${id}"]:checked`)||{}).value||'';
+      d.corona.ctoRealisee='oui'; d.corona.ctoSucces=d.succes; d.corona.ctoStrategie=strat;
+      const ta=document.getElementById(`cv-ta-${id}`), tr=document.getElementById(`cv-tr-${id}`);
+      d.corona.ctoTechAntero=ta?ta.value:''; d.corona.ctoTechRetro=tr?tr.value:'';
+    }
+    if(d.type==='Valvulopathie Aortique'){
+      d.voieAbord=(document.querySelector(`input[name="cv-voie-${id}"]:checked`)||{}).value||'';
+    }
+  } else {
+    d.succes=null;
+    if(d.type==='Coronaropathie'&&d.corona&&d.corona.sub==='CTO'){ d.corona.ctoRealisee='non'; d.corona.ctoSucces=''; }
+  }
+  d.validated=true; d.dateRealisee=d.datePrevue;
+  persist(); toast("Confirmation enregistrée",true); renderDashboard();
+}
+
+/* ═══════════════════════════════ DOSSIERS ═══════════════════════════════ */
+function initFilters(){
+  document.getElementById('filter-type').innerHTML='<option value="">Tous les types</option>'+Object.keys(TYPES).map(t=>`<option value="${t}">${TYPES[t].label}</option>`).join('');
+}
+function renderDossiers(){
+  const el=document.getElementById('dossiers-card');
+  const ft=document.getElementById('filter-type').value, fs=document.getElementById('filter-statut').value;
+  let list=dossiers.slice().sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||''));
+  if(ft)list=list.filter(d=>d.type===ft);
+  if(fs)list=list.filter(d=>d.statut===fs);
+  updateCounts();
+  if(!list.length){ el.innerHTML=empty('Aucun dossier','Créez votre premier dossier depuis « Nouveau staff ».'); return; }
+  el.innerHTML=`<div class="tbl-wrap"><table><thead><tr><th>Procédure</th><th>Patient</th><th>Décision</th><th>Date prévue</th><th>Staff</th><th>Statut</th><th></th></tr></thead><tbody>${list.map(d=>{
+    const dl=decisionLabel(d);
+    let res='<span class="cell-muted">—</span>';
+    if(d.validated){ res=d.realisee==='non'?'<span class="badge neutral">Non réalisée</span>':(d.succes==='oui'?'<span class="badge ok">Succès</span>':'<span class="badge ko">Échec</span>'); }
+    return`<tr><td>${pill(d.type)}</td><td><span class="patient-name">${esc(d.nom)} <span>${esc(d.prenom)}</span></span></td><td><span class="cell-chain">${esc(dl)||'<span class="cell-muted">—</span>'}</span></td><td class="cell-muted">${fmtDate(d.datePrevue)}</td><td>${statusBadge(d.statut)}</td><td>${res}</td><td><div class="row-actions"><button class="iconbtn" title="Voir" onclick="openDetail('${d.id}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button><button class="iconbtn" title="Modifier" onclick="editDossier('${d.id}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.1 2.1 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button><button class="iconbtn del" title="Supprimer" onclick="deleteDossier('${d.id}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button></div></td></tr>`;
+  }).join('')}</tbody></table></div>`;
+}
+function editDossier(id){ const d=dossiers.find(x=>x.id===id); if(!d)return; const sub=(d.type==='Coronaropathie'&&d.corona)?d.corona.sub:''; openForm(d.type,id,sub); }
+function deleteDossier(id){ const d=dossiers.find(x=>x.id===id); if(!d)return; const nom=d.prenom?`${d.nom} ${d.prenom}`:d.nom; if(!confirm(`Supprimer définitivement le dossier de ${nom} ?`))return; dossiers=dossiers.filter(x=>x.id!==id); persist(); toast("Dossier supprimé",true); renderDossiers(); }
+
+/* ═══════════════════════════════ DETAIL ═══════════════════════════════ */
+function openDetail(id){
+  const d=dossiers.find(x=>x.id===id); if(!d)return;
+  let extra='';
+  if(d.type==='Coronaropathie'&&d.corona){
+    const subFull={Multitronculaire:'Coronaropathie multitronculaire',CTO:'CTO',Calcifiée:'Coronaropathie calcifiée'};
+    extra+=drow('Sous-catégorie', subFull[d.corona.sub]||d.corona.sub||'—');
+    if(d.corona.sub==='Multitronculaire') extra+=drow('Intervention', d.corona.multiDecision==='oui'?(d.corona.multiInterv||'—'):'Surveillance');
+    if(d.corona.sub==='Calcifiée'){ extra+=drow('Intervention', d.corona.calcDecision==='oui'?(d.corona.calcInterv||'—'):'Surveillance'); if(d.corona.calcImagerie) extra+=drow('Imagerie endocoronaire', d.corona.calcImagerie==='oui'?'Oui':'Non'); }
+    if(d.corona.sub==='CTO'){
+      if(d.corona.ctoStrategie) extra+=drow('Stratégie', d.corona.ctoStrategie);
+      if(d.corona.ctoRealisee) extra+=drow('CTO réalisée', d.corona.ctoRealisee==='oui'?'Oui':'Non');
+      if(d.corona.ctoTechAntero) extra+=drow('Technique antérograde', d.corona.ctoTechAntero);
+      if(d.corona.ctoTechRetro) extra+=drow('Technique rétrograde', d.corona.ctoTechRetro);
+    }
+  }
+  if(d.type==='Valvulopathie Aortique'&&d.ao){
+    extra+=drow('Décision', d.ao.decision==='oui'?(d.ao.interv||'—'):'Surveillance');
+    if(d.voieAbord) extra+=drow("Voie d'abord", d.voieAbord);
+  }
+  if(d.type==='Valvulopathie Mitrale'&&d.mi){
+    extra+=drow('Décision', d.mi.decision==='oui'?(d.mi.interv||'—'):'Surveillance');
+  }
+  let res=''; if(d.validated){ res=drow('Statut', d.realisee==='non'?'Non réalisée':(d.succes==='oui'?'Succès':'Échec')); }
+  const naissanceLine=d.naissance?`<div class="mm">Né(e) le ${fmtDate(d.naissance)}</div>`:'';
+
+  document.getElementById('modal-content').innerHTML=`
+    <div class="modal-head"><h3>${pill(d.type)} ${esc(d.nom)} ${esc(d.prenom)}</h3>${naissanceLine}</div>
+    <div class="modal-body">
+      ${drow('Dossier créé le', fmtDate(d.createdAt||todayStr()))}
+      ${drow('Staff', d.statut)}
+      ${drow("Date prévue d'intervention", fmtDate(d.datePrevue))}
+      ${d.correspondant?drow('Correspondant', esc(d.correspondant)):''}
+      ${extra}${res}
+      ${drow('Synthèse', d.synthese?esc(d.synthese).replace(/\n/g,'<br>'):'<em style="color:#aab4bd">Aucune synthèse</em>')}
+    </div>
+    <div class="modal-foot">
+      <button class="btn danger sm" id="modal-del"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Supprimer</button>
+      <button class="btn ghost sm" id="modal-edit">Modifier</button>
+      <button class="btn sm" onclick="closeModal()">Fermer</button>
+    </div>`;
+  document.getElementById('modal-bg').classList.add('show');
+  document.getElementById('modal-del').addEventListener('click',()=>{ closeModal(); deleteDossier(d.id); });
+  document.getElementById('modal-edit').addEventListener('click',()=>{ closeModal(); editDossier(d.id); });
+}
+function drow(label,val){ return `<div class="drow"><div class="dl">${label}</div><div class="dv">${val}</div></div>`; }
+function closeModal(){ document.getElementById('modal-bg').classList.remove('show'); }
+
+/* ═══════════════════════════════ STATS ═══════════════════════════════ */
+const FONT={family:"Inter",size:11};
+Chart.defaults.font.family="Inter"; Chart.defaults.color="#5a6b7b";
+function monthKey(d){ return d?d.slice(0,7):null; }
+function getRealisedDate(d){
+  if(d.validated&&d.realisee==='oui') return d.dateRealisee||d.datePrevue;
+  return null;
+}
+function renderStats(){
+  Object.values(charts).forEach(c=>{ try{c.destroy();}catch(e){} }); charts={};
+  renderActivity(); renderSuccessStats(); renderGlobalPie(); renderSuccessBar(); renderCoronaStats(); renderCalcStats(); renderCalcTech(); renderCalcImg(); renderCtoStats(); renderCtoStrat(); renderCtoTech();
+}
+function lastN(n){ const a=[],now=new Date(); for(let i=n-1;i>=0;i--){a.push(new Date(now.getFullYear(),now.getMonth()-i,1).toISOString().slice(0,7));} return a; }
+function monthsBetween(s,e){ const a=[]; let p=s.split('-').map(Number),y=p[0],m=p[1]; const q=e.split('-').map(Number),ey=q[0],em=q[1]; while(y<ey||(y===ey&&m<=em)){a.push(`${y}-${String(m).padStart(2,'0')}`); m++; if(m>12){m=1;y++;}} return a; }
+function fmtMonth(m){ const p=m.split('-'); return['Jan','Fév','Mar','Avr','Mai','Juin','Juil','Août','Sep','Oct','Nov','Déc'][+p[1]-1]+' '+p[0].slice(2); }
+
+function renderActivity(){
+  const cumul=stateCumul==='cumul';
+  const done=dossiers.map(d=>({type:d.type,m:monthKey(getRealisedDate(d))})).filter(x=>x.m);
+  let months;
+  if(statePeriod==='all'){ const s=[...new Set(done.map(x=>x.m))].sort(); months=s.length?monthsBetween(s[0],s[s.length-1]):lastN(6); } else months=lastN(+statePeriod);
+  const datasets=Object.keys(TYPES).map(t=>{ let run=0; const data=months.map(m=>{const c=done.filter(x=>x.type===t&&x.m===m).length; run+=c; return cumul?run:c;});
+    return{label:TYPES[t].label,data,borderColor:TYPES[t].hex,backgroundColor:TYPES[t].hex+'1a',tension:.35,borderWidth:2,pointRadius:2.5,pointHoverRadius:5,fill:false}; });
+  charts.activity=new Chart(document.getElementById('chart-activity'),{type:'line',data:{labels:months.map(fmtMonth),datasets},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{position:'bottom',labels:{usePointStyle:true,pointStyle:'circle',padding:13,font:FONT,boxWidth:7}},tooltip:{backgroundColor:'#16202b',padding:10,cornerRadius:8}},scales:{y:{beginAtZero:true,ticks:{precision:0},grid:{color:'#f0f3f6'},border:{display:false}},x:{grid:{display:false},border:{color:'#e7ecf1'}}}}});
+}
+function renderSuccessStats(){
+  const v=dossiers.filter(d=>d.validated), real=v.filter(d=>d.realisee==='oui'), ann=v.filter(d=>d.realisee==='non'), s=real.filter(d=>d.succes==='oui'), k=real.filter(d=>d.succes==='non');
+  const taux=real.length?Math.round(s.length/real.length*100):0;
+  document.getElementById('success-stats').innerHTML=sb(dossiers.length,'Total')+sb(real.length,'Réalisées')+sb(ann.length,'Annulées')+sb(s.length,'Succès','ok')+sb(k.length,'Échecs','ko')+sb(taux+'%','Taux global','ok');
+}
+function sb(num,lbl,cls){ const col=cls==='ok'?'#1f8a5b':cls==='ko'?'#c0413b':'#1c5d7a'; return`<div class="kpi" style="text-align:center"><div class="k-num" style="color:${col};font-size:1.45rem">${num}</div><div class="k-lbl" style="margin-top:3px">${lbl}</div></div>`; }
+function pieOpts(){ return{responsive:true,maintainAspectRatio:false,cutout:'62%',plugins:{legend:{position:'bottom',labels:{usePointStyle:true,pointStyle:'circle',padding:13,font:FONT,boxWidth:7}},tooltip:{backgroundColor:'#16202b',padding:10,cornerRadius:8}}}; }
+function renderGlobalPie(){
+  const v=dossiers.filter(d=>d.validated);
+  const s=v.filter(d=>d.realisee==='oui'&&d.succes==='oui').length, k=v.filter(d=>d.realisee==='oui'&&d.succes==='non').length, a=v.filter(d=>d.realisee==='non').length;
+  charts.globalPie=new Chart(document.getElementById('chart-global-pie'),{type:'doughnut',data:{labels:['Succès','Échecs','Annulées'],datasets:[{data:[s,k,a],backgroundColor:['#1f8a5b','#c0413b','#9aa7b3'],borderWidth:3,borderColor:'#fff'}]},options:pieOpts()});
+}
+function renderSuccessBar(){
+  const labels=[],data=[],colors=[];
+  Object.keys(TYPES).forEach(t=>{ const real=dossiers.filter(d=>d.type===t&&d.validated&&d.realisee==='oui'); if(real.length){labels.push(TYPES[t].label); data.push(Math.round(real.filter(d=>d.succes==='oui').length/real.length*100)); colors.push(TYPES[t].hex);} });
+  charts.successBar=new Chart(document.getElementById('chart-success-bar'),{type:'bar',data:{labels,datasets:[{data,backgroundColor:colors,borderRadius:6,maxBarThickness:42}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{backgroundColor:'#16202b',padding:9,cornerRadius:8,callbacks:{label:c=>c.parsed.y+'%'}}},scales:{y:{beginAtZero:true,max:100,ticks:{callback:v=>v+'%'},grid:{color:'#f0f3f6'},border:{display:false}},x:{grid:{display:false},border:{color:'#e7ecf1'}}}}});
+}
+function calcInterventions(){
+  // dossiers calcifiés avec une intervention de type rotative/orbitale/shockwave décidée
+  return dossiers.filter(d=>d.type==='Coronaropathie'&&d.corona&&d.corona.sub==='Calcifiée'&&d.corona.calcDecision==='oui');
+}
+function renderCalcStats(){
+  const all=calcInterventions();
+  const rota=all.filter(d=>d.corona.calcInterv==='Athérectomie Rotative').length;
+  const orbit=all.filter(d=>d.corona.calcInterv==='Athérectomie Orbitale').length;
+  const shock=all.filter(d=>d.corona.calcInterv==='Shockwave').length;
+  const chir=all.filter(d=>d.corona.calcInterv==='Revascularisation chirurgicale').length;
+  const avecImg=all.filter(d=>d.corona.calcImagerie==='oui').length;
+  document.getElementById('calc-stats').innerHTML=sb(all.length,'Total')+sb(rota,'Rotative')+sb(orbit,'Orbitale')+sb(shock,'Shockwave')+sb(chir,'Chirurgical')+sb(avecImg,'Avec imagerie');
+}
+function renderCalcTech(){
+  const all=calcInterventions();
+  const rota=all.filter(d=>d.corona.calcInterv==='Athérectomie Rotative').length;
+  const orbit=all.filter(d=>d.corona.calcInterv==='Athérectomie Orbitale').length;
+  const shock=all.filter(d=>d.corona.calcInterv==='Shockwave').length;
+  const chir=all.filter(d=>d.corona.calcInterv==='Revascularisation chirurgicale').length;
+  charts.calcTech=new Chart(document.getElementById('chart-calc-tech'),{type:'doughnut',data:{labels:['Rotative','Orbitale','Shockwave','Chirurgicale'],datasets:[{data:[rota,orbit,shock,chir],backgroundColor:['#8156a8','#c5a01e','#15a0a0','#7c8a98'],borderWidth:3,borderColor:'#fff'}]},options:pieOpts()});
+}
+function renderCalcImg(){
+  // imagerie endocoronaire uniquement sur rotative/orbitale/shockwave
+  const elig=calcInterventions().filter(d=>['Athérectomie Rotative','Athérectomie Orbitale','Shockwave'].includes(d.corona.calcInterv));
+  const oui=elig.filter(d=>d.corona.calcImagerie==='oui').length;
+  const non=elig.filter(d=>d.corona.calcImagerie==='non').length;
+  charts.calcImg=new Chart(document.getElementById('chart-calc-img'),{type:'doughnut',data:{labels:['Avec imagerie','Sans imagerie'],datasets:[{data:[oui,non],backgroundColor:['#1f8a5b','#cdd6de'],borderWidth:3,borderColor:'#fff'}]},options:pieOpts()});
+}
+function renderCoronaStats(){
+  const all=dossiers.filter(d=>d.type==='Coronaropathie');
+  const multi=all.filter(d=>d.corona&&d.corona.sub==='Multitronculaire').length;
+  const cto=all.filter(d=>d.corona&&d.corona.sub==='CTO').length;
+  const calc=all.filter(d=>d.corona&&d.corona.sub==='Calcifiée').length;
+  const perc=all.filter(d=>d.corona&&(d.corona.multiInterv==='Revascularisation percutanée'||d.corona.calcInterv==='Athérectomie Rotative'||d.corona.calcInterv==='Athérectomie Orbitale')).length;
+  const chir=all.filter(d=>d.corona&&(d.corona.multiInterv==='Revascularisation chirurgicale'||d.corona.calcInterv==='Revascularisation chirurgicale')).length;
+  document.getElementById('corona-stats').innerHTML=sb(all.length,'Total Corona')+sb(multi,'Multitronc.')+sb(cto,'CTO')+sb(calc,'Calcifiée')+sb(perc,'Percutané')+sb(chir,'Chirurgical');
+}
+function ctoDoneSucc(){ return dossiers.filter(d=>d.type==='Coronaropathie'&&d.corona&&d.corona.sub==='CTO'&&d.corona.ctoRealisee==='oui'&&d.corona.ctoSucces==='oui'); }
+function renderCtoStats(){
+  const all=dossiers.filter(d=>d.type==='Coronaropathie'&&d.corona&&d.corona.sub==='CTO');
+  const real=all.filter(d=>d.corona.ctoRealisee==='oui'), s=real.filter(d=>d.corona.ctoSucces==='oui');
+  const ant=s.filter(d=>d.corona.ctoStrategie==='Antérograde').length, ret=s.filter(d=>d.corona.ctoStrategie==='Rétrograde').length, mix=s.filter(d=>d.corona.ctoStrategie==='Antérograde +/- Rétrograde').length;
+  const taux=real.length?Math.round(s.length/real.length*100):0;
+  document.getElementById('cto-stats').innerHTML=sb(all.length,'CTO total')+sb(real.length,'Réalisées')+sb(ant,'Antéro')+sb(ret,'Rétro')+sb(mix,'Antéro+Rétro')+sb(taux+'%','Taux succès','ok');
+}
+function renderCtoStrat(){
+  const s=ctoDoneSucc();
+  const ant=s.filter(d=>d.corona.ctoStrategie==='Antérograde').length, ret=s.filter(d=>d.corona.ctoStrategie==='Rétrograde').length, mix=s.filter(d=>d.corona.ctoStrategie==='Antérograde +/- Rétrograde').length;
+  charts.ctoStrat=new Chart(document.getElementById('chart-cto-strat'),{type:'doughnut',data:{labels:['Antérograde','Rétrograde','Antéro +/- Rétro'],datasets:[{data:[ant,ret,mix],backgroundColor:['#d98028','#8156a8','#2f6fb0'],borderWidth:3,borderColor:'#fff'}]},options:pieOpts()});
+}
+function techOf(d){
+  const st=d.corona.ctoStrategie;
+  if(st==='Antérograde') return d.corona.ctoTechAntero;
+  if(st==='Rétrograde') return d.corona.ctoTechRetro;
+  return d.corona.ctoTechAntero||d.corona.ctoTechRetro; // mixte : on prend ce qui est rempli
+}
+function shortTech(t){ return String(t||'').replace(' (Antegrade Dissection Re-entry)','').replace('Rétrograde avec externalisation','Externalisation'); }
+function renderCtoTech(){
+  const s=ctoDoneSucc(), counts={};
+  s.forEach(d=>{ const t=techOf(d); if(t)counts[t]=(counts[t]||0)+1; });
+  const labels=Object.keys(counts), data=labels.map(l=>counts[l]);
+  const pal=['#d98028','#c5a01e','#c0413b','#2f6fb0','#8156a8','#15a0a0','#7c8a98','#16485f'];
+  if(!labels.length){ charts.ctoTech=new Chart(document.getElementById('chart-cto-tech'),{type:'bar',data:{labels:['Aucune donnée'],datasets:[{data:[0],backgroundColor:'#e7ecf1'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{display:false}}}}); return; }
+  charts.ctoTech=new Chart(document.getElementById('chart-cto-tech'),{type:'bar',data:{labels:labels.map(shortTech),datasets:[{data,backgroundColor:labels.map((_,i)=>pal[i%pal.length]),borderRadius:6,maxBarThickness:28}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{beginAtZero:true,ticks:{precision:0},grid:{color:'#f0f3f6'},border:{display:false}},y:{grid:{display:false},border:{display:false}}}}});
+}
+
+/* stat toggles */
+document.querySelectorAll('#period-seg button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('#period-seg button').forEach(x=>x.classList.remove('on'));b.classList.add('on');statePeriod=b.dataset.p;renderStats();}));
+document.querySelectorAll('#cumul-seg button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('#cumul-seg button').forEach(x=>x.classList.remove('on'));b.classList.add('on');stateCumul=b.dataset.c;renderStats();}));
+
+/* ═══════════════════════════════ UTILS ═══════════════════════════════ */
+function empty(t,s){ return`<div class="empty"><svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#bcc8d2" stroke-width="1.4"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 9h18M8 4v5"/></svg><div class="t">${t}</div><div class="s">${s}</div></div>`; }
+let tT; function toast(msg,ok){ const t=document.getElementById('toast'); t.innerHTML=(ok?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg>':'')+msg; t.className='show'+(ok?' success':''); clearTimeout(tT); tT=setTimeout(()=>{t.className='';},2800); }
+
+/* ═══════════════════════════════ EXPORTS ═══════════════════════════════ */
+async function exportStatsPDF(){
+  const btn=document.querySelector('[onclick="exportStatsPDF()"]');
+  if(btn){ btn.disabled=true; btn.textContent='Génération…'; }
+  try{
+    const zone=document.getElementById('stats-export-zone');
+    const canvas=await html2canvas(zone,{scale:1.5,useCORS:true,backgroundColor:'#f7f9fb',logging:false});
+    const imgData=canvas.toDataURL('image/png');
+    const {jsPDF}=window.jspdf;
+    const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+    const pageW=pdf.internal.pageSize.getWidth();
+    const pageH=pdf.internal.pageSize.getHeight();
+    const margin=10;
+    const usableW=pageW-margin*2;
+    // En-tête
+    pdf.setFillColor(28,93,122);
+    pdf.rect(0,0,pageW,18,'F');
+    pdf.setTextColor(255,255,255);
+    pdf.setFontSize(12); pdf.setFont('helvetica','bold');
+    pdf.text('Staff Cardiologie — Hôpital Privé La Casamance',margin,11);
+    pdf.setFontSize(9); pdf.setFont('helvetica','normal');
+    pdf.text('Statistiques exportées le '+new Date().toLocaleDateString('fr-FR'),pageW-margin,11,{align:'right'});
+    pdf.setTextColor(0,0,0);
+    // Image
+    const imgH=(canvas.height/canvas.width)*usableW;
+    let y=22, remaining=imgH, srcY=0;
+    const sliceH=pageH-y-margin;
+    while(remaining>0){
+      const h=Math.min(remaining,sliceH);
+      const srcRatio=canvas.height/imgH;
+      const sliceCanvas=document.createElement('canvas');
+      sliceCanvas.width=canvas.width;
+      sliceCanvas.height=Math.round(h*srcRatio);
+      const ctx=sliceCanvas.getContext('2d');
+      ctx.drawImage(canvas,0,Math.round(srcY*srcRatio),canvas.width,sliceCanvas.height,0,0,canvas.width,sliceCanvas.height);
+      pdf.addImage(sliceCanvas.toDataURL('image/png'),'PNG',margin,y,usableW,h);
+      remaining-=h; srcY+=h;
+      if(remaining>0){ pdf.addPage(); y=margin; }
+    }
+    pdf.save('stats-cardiologie-'+todayStr()+'.pdf');
+    toast('PDF exporté',true);
+  } catch(e){ toast('Erreur export PDF : '+e.message); }
+  if(btn){ btn.disabled=false; btn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6M9 17h3"/></svg> Exporter en PDF'; }
+}
+
+function exportExcel(){
+  try{
+    const rows=dossiers.map(d=>{
+      const sub=d.corona?d.corona.sub:'';
+      let decision='',intervention='',imagerie='',stratCTO='',techAntero='',techRetro='',voieAbord='';
+      if(d.type==='Coronaropathie'&&d.corona){
+        if(sub==='Multitronculaire'){ decision=d.corona.multiDecision==='oui'?'Intervention':'Surveillance'; intervention=d.corona.multiInterv||''; }
+        if(sub==='Calcifiée'){ decision=d.corona.calcDecision==='oui'?'Intervention':'Surveillance'; intervention=d.corona.calcInterv||''; imagerie=d.corona.calcImagerie==='oui'?'Oui':d.corona.calcImagerie==='non'?'Non':''; }
+        if(sub==='CTO'){ decision=d.corona.ctoDecision==='oui'?'Intervention':'Surveillance'; stratCTO=d.corona.ctoStrategie||''; techAntero=d.corona.ctoTechAntero||''; techRetro=d.corona.ctoTechRetro||''; }
+      }
+      if(d.type==='Valvulopathie Aortique'&&d.ao){ decision=d.ao.decision==='oui'?'Intervention':'Surveillance'; intervention=d.ao.interv||''; voieAbord=d.voieAbord||''; }
+      if(d.type==='Valvulopathie Mitrale'&&d.mi){ decision=d.mi.decision==='oui'?'Intervention':'Surveillance'; intervention=d.mi.interv||''; }
+      return {
+        'Date création': fmtDate(d.createdAt||d.datePrevue),
+        'Nom': d.nom||'',
+        'Prénom': d.prenom||'',
+        'Date naissance': fmtDate(d.naissance),
+        'Correspondant': d.correspondant||'',
+        'Type': d.type||'',
+        'Sous-catégorie': sub,
+        'Décision staff': decision,
+        'Intervention prévue': intervention,
+        'Stratégie CTO': stratCTO,
+        'Technique antérograde': techAntero,
+        'Technique rétrograde': techRetro,
+        'Imagerie endocoronaire': imagerie,
+        "Voie d'abord TAVI": voieAbord,
+        'Date intervention prévue': fmtDate(d.datePrevue),
+        'Staff': d.statut||'',
+        'Réalisée': d.realisee==='oui'?'Oui':d.realisee==='non'?'Non':'',
+        'Statut': d.succes==='oui'?'Succès':d.succes==='non'?'Échec':'',
+        'Synthèse': d.synthese||''
+      };
+    });
+    const ws=XLSX.utils.json_to_sheet(rows);
+    // Largeurs de colonnes
+    ws['!cols']=[{wch:14},{wch:16},{wch:14},{wch:14},{wch:18},{wch:22},{wch:18},{wch:16},{wch:26},{wch:22},{wch:22},{wch:22},{wch:18},{wch:18},{wch:18},{wch:12},{wch:10},{wch:12},{wch:40}];
+    const wb=XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb,ws,'Dossiers');
+    XLSX.writeFile(wb,'dossiers-cardiologie-'+todayStr()+'.xlsx');
+    toast('Excel exporté ('+dossiers.length+' dossiers)',true);
+  } catch(e){ toast('Erreur export Excel : '+e.message); }
+}
+
+/* ═══════════════════════════════ NAV BIND + INIT ═══════════════════════════════ */
+document.querySelectorAll('.nav-item[data-view]').forEach(b=>b.addEventListener('click',()=>showView(b.dataset.view)));
+document.getElementById('topbar-date').textContent=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+load(); initFilters(); renderNavTypes(); renderDashboard();
+</script>
+</body>
+</html>
